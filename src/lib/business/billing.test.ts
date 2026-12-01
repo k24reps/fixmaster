@@ -11,6 +11,7 @@ import {
   refundWindowOpen,
   ticketsUntilBlocked,
   topupAmountError,
+  topupApplied,
   topupWhatsAppLink,
   unitBalanceState,
   unitsForTopup,
@@ -72,6 +73,22 @@ describe('topupAmountError', () => {
   it('menerima minimum dan kelipatannya', () => {
     expect(topupAmountError(50_000)).toBeNull();
     expect(topupAmountError(123_000)).toBeNull();
+  });
+});
+
+describe('topupApplied', () => {
+  it('isi saldo menambah unit, juga dari saldo minus', () => {
+    expect(topupApplied(-9, 41)).toBe(true);
+    expect(topupApplied(0, 50)).toBe(true);
+    expect(topupApplied(120, 170)).toBe(true);
+  });
+  it('referensi lama dianggap retry: saldo tak bertambah berarti tidak diterapkan', () => {
+    expect(topupApplied(-9, -9)).toBe(false);
+    expect(topupApplied(41, 41)).toBe(false);
+  });
+  it('tiket yang memotong saldo di sela isi saldo tidak membuatnya tampak gagal', () => {
+    // Isi saldo minimum 50 unit; beberapa tiket baru di sela tak menghabiskannya.
+    expect(topupApplied(-9, 50 - 9 - 3)).toBe(true);
   });
 });
 

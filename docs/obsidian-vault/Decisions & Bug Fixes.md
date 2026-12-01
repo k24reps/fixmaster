@@ -620,6 +620,22 @@ Verifikasi kode: build ✓, **394 unit test** ✓ (dari 378, +16), lint ✓. Aut
 
 ---
 
+## Bug: isi saldo operator "tidak bisa" pada saldo minus (1 Des 2026)
+Gejala dari Pemilik: saldo toko −9 unit, dicoba diisi, saldo tidak naik. Yang terjadi bukan galat dan bukan karena saldo
+minus: `admin_topup_units` (0101) menyimpan referensi pembayaran unik per toko (`uq_unit_ledger_topup_ref`) dan memakai
+`on conflict do nothing`, sehingga referensi yang SUDAH pernah dicatat dianggap retry (timeout, tekan dua kali) dan
+mengembalikan saldo apa adanya. Panel Operator tetap menampilkan toast "Isi saldo dicatat", jadi tampak berhasil padahal
+tidak menambah apa pun. Terbukti di PostgreSQL 16 lokal: saldo −9 diisi Rp 50.000 dengan referensi baru jadi 41.
+- **Perbaikan di klien, tanpa migrasi.** `topupApplied(sebelum, sesudah)` di `lib/business/billing.ts`: isi saldo minimum
+  Rp 50.000 = 50 unit, jadi hasil yang tidak lebih besar dari saldo sebelumnya berarti tidak ada yang ditambahkan.
+  `OperatorActionModal` memeriksanya sebelum pesan sukses; bila gagal, dialog tetap terbuka dengan pesan "Saldo tidak
+  bertambah (tetap N unit): referensi ... sudah pernah dicatat untuk toko ini. Bila ini transfer baru, isi referensi yang
+  berbeda". Perilaku retry di server sengaja tidak diubah (`tier2d` mengujinya) supaya tekan ganda tetap aman.
+- **Jalan keluar bagi operator**: pakai referensi yang berbeda untuk tiap transfer, mis. tambahkan tanggal dan jam
+  ("RIFAN 1/12 09:15").
+- **Belum ada pemeriksaan di layar sungguhan**: panel Operator butuh akun platform admin dan mode cloud, yang tidak ada di
+  `/demo`; yang diuji adalah logika murni dan bentuk sumber (`operatorTopup.test.ts`, kontrol negatif lulus).
+
 ## Bug: Logo upload gagal di produksi — "Failed to fetch" (2 Jul 2026)
 
 **Gejala:** Upload logo di Settings → Usaha selalu gagal dengan pesan "Gagal memproses gambar" (sebelum fix error message) / "Failed to fetch" (sesudah).

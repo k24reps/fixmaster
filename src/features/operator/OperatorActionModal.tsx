@@ -19,7 +19,7 @@ import {
   adminTopupUnits,
   type AdminOrgRow,
 } from '@/data/supabase-client';
-import { topupAmountError, unitsForTopup } from '@/lib/business/billing';
+import { topupAmountError, topupApplied, unitsForTopup } from '@/lib/business/billing';
 import { operatorPlanLabel, organizationNumber } from '@/lib/business/operator';
 import { MIN_TOPUP, TOPUP_STEP } from '@/config/pricing';
 import { fmtRp } from '@/lib/format';
@@ -117,6 +117,16 @@ export function OperatorActionModal({
         successMessage = `${org.name} aktif kembali`;
       } else if (mode === 'topup') {
         const after = await adminTopupUnits(org.orgId, amount, reference.trim(), reason.trim());
+        // Referensi yang sudah pernah dicatat dianggap retry oleh server: saldo tidak bertambah
+        // dan tidak ada galat. Tanpa pemeriksaan ini toast tetap menyebut isi saldo dicatat.
+        if (!topupApplied(org.unitBalance, after)) {
+          setErr(
+            `Saldo tidak bertambah (tetap ${after} unit): referensi "${reference.trim()}" sudah pernah dicatat untuk toko ini. ` +
+              'Bila ini transfer baru, isi referensi yang berbeda, mis. tambahkan tanggal dan jam transfer.',
+          );
+          setBusy(false);
+          return;
+        }
         successMessage = `Isi saldo ${org.name} dicatat · saldo ${after} unit`;
       } else if (mode === 'adjust') {
         const after = await adminAdjustUnits(org.orgId, units, reason.trim());

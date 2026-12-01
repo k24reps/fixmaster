@@ -59,6 +59,17 @@ export function topupAmountError(amount: number): TranslationKey | null {
   return null;
 }
 
+/**
+ * Apakah isi saldo benar-benar menambah unit. Server (0101) menganggap referensi
+ * pembayaran yang sudah pernah dicatat untuk toko yang sama sebagai RETRY: ia
+ * tidak menambah apa pun dan mengembalikan saldo apa adanya, tanpa galat. Isi
+ * saldo minimum Rp 50.000 = 50 unit, jadi hasil yang tidak lebih besar dari
+ * saldo sebelumnya berarti tidak ada yang ditambahkan.
+ */
+export function topupApplied(balanceBefore: number, balanceAfter: number): boolean {
+  return balanceAfter > balanceBefore;
+}
+
 /** Apakah unit tiket yang dipotong pada `chargedAt` masih bisa kembali. */
 export function refundWindowOpen(chargedAt: string, now: Date = new Date()): boolean {
   const elapsed = now.getTime() - new Date(chargedAt).getTime();
