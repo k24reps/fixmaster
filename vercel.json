@@ -3,6 +3,11 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "destination": "https://jagoservis.id/",
+      "statusCode": 301
+    },
+    {
       "source": "/t/:code",
       "destination": "https://app.jagoservis.id/t/:code",
       "statusCode": 301
